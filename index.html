@@ -206,23 +206,20 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
-    // =========================================================
-    // 1. ВСТАВ СЮДИ ТОЧНІ КООРДИНАТИ ПОВОРОТУ З ШИНОЮ З GOOGLE MAPS:
-    const TARGET_LAT = 50.6199;
-    const TARGET_LNG = 26.2516;
+    // Точні координати повороту навпроти гойдалки-шини:
+    const TARGET_LAT = 50.387701;
+    const TARGET_LNG = 26.545640;
 
-    // Радіус зарахування кліку в метрах (50–70 м ідеально для повороту)
+    // Радіус зарахування кліку в метрах
     const ALLOWED_RADIUS_METERS = 60;
 
-    // 2. ВСТАВ СЮДИ ВІДПОВІДЬ НА ОСТАННІЙ КВІЗ (маленькими літерами):
+    // Відповідь на фінальний квіз (маленькими літерами)
     const QUIZ_ANSWER = "назавжди";
-    // =========================================================
 
     let solved = false;
     let userMarker = null;
     let hintStep = 0;
 
-    // Стартуємо карту трохи віддалено від цілі, щоб вона сама знайшла потрібне село/вулицю
     const map = L.map("map").setView([TARGET_LAT + 0.018, TARGET_LNG - 0.022], 13);
 
     L.tileLayer(
@@ -230,7 +227,6 @@
       { attribution: "Tiles © Esri" }
     ).addTo(map);
 
-    // Додаємо шар підписів вулиць/населених пунктів поверх супутника, щоб легше орієнтуватися
     L.tileLayer(
       "https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}"
     ).addTo(map);
@@ -253,7 +249,6 @@
         solved = true;
         statusEl.innerHTML = `<span style="color:#4ade80;font-weight:700;">Влучила! Точно в ціль ❤️</span>`;
 
-        // Малюємо зелений круг цілі та плавно наближаємо камеру
         L.circle(targetLatLng, {
           radius: ALLOWED_RADIUS_METERS,
           color: "#22c55e",
