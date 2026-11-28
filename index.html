@@ -3,163 +3,291 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Етап 2 — Координати та квіз</title>
+  <title>Етап 2 — Точка на карті та квіз</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    :root {
+      --bg-1: #0b1020;
+      --bg-2: #17153b;
+      --card-bg: rgba(30, 41, 59, 0.82);
+      --card-border: rgba(148, 163, 184, 0.22);
+      --accent: #8b5cf6;
+      --accent-2: #ec4899;
+      --success: #22c55e;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
     body {
       margin: 0;
-      background: #090d16;
-      color: #f8fafc;
       min-height: 100vh;
-      padding: 24px;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 15% 15%, rgba(139, 92, 246, 0.22), transparent 45%),
+        radial-gradient(circle at 85% 20%, rgba(236, 72, 153, 0.18), transparent 45%),
+        linear-gradient(160deg, var(--bg-1), var(--bg-2));
+      padding: 24px 16px 48px;
     }
-    .box {
-      max-width: 760px;
+
+    .container {
+      max-width: 820px;
       margin: 0 auto;
-      background: #111827;
-      border: 1px solid #1f2937;
-      border-radius: 16px;
-      padding: 24px;
-      transition: opacity 0.5s ease;
     }
-    .cipher {
-      background: #030712;
-      border: 1px dashed #374151;
-      padding: 14px;
-      border-radius: 10px;
-      font-family: monospace;
+
+    .box {
+      background: var(--card-bg);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--card-border);
+      border-radius: 22px;
+      padding: 22px;
+      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.38);
+      transition: opacity 0.5s ease, transform 0.5s ease;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 5px 13px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #e9d5ff;
+      background: rgba(139, 92, 246, 0.22);
+      border: 1px solid rgba(192, 132, 252, 0.35);
+      margin-bottom: 10px;
+    }
+
+    h2 {
+      margin: 0 0 8px;
+      font-size: clamp(22px, 3.8vw, 30px);
+      background: linear-gradient(90deg, #ffffff, #e9d5ff, #fbcfe8);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .riddle {
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid rgba(192, 132, 252, 0.28);
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin: 14px 0 16px;
       font-size: 15px;
-      margin: 14px 0;
-      word-break: break-word;
+      line-height: 1.55;
+      color: #e2e8f0;
     }
-    input {
+
+    #map {
+      height: 380px;
       width: 100%;
-      padding: 12px;
-      border-radius: 10px;
-      border: 1px solid #374151;
-      background: #030712;
-      color: #fff;
-      font-size: 15px;
-      margin-bottom: 12px;
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      overflow: hidden;
+      margin-bottom: 14px;
+      z-index: 1;
     }
-    button, .btn-link {
+
+    .controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    button, .btn-final {
       cursor: pointer;
       border: none;
-      border-radius: 10px;
-      padding: 11px 16px;
-      font-weight: 600;
+      border-radius: 12px;
+      padding: 12px 18px;
+      font-size: 14px;
+      font-weight: 700;
       text-decoration: none;
       display: inline-block;
+      transition: transform 0.15s ease, filter 0.15s ease;
     }
-    .btn-primary { background: #6366f1; color: #fff; }
-    .btn-hint { background: #1f2937; color: #e5e7eb; margin-left: 8px; }
-    .btn-final { background: #22c55e; color: #052e16; display: none; margin-top: 14px; }
-    #map {
-      height: 360px;
-      width: 100%;
-      border-radius: 12px;
-      margin-top: 16px;
+
+    button:hover, .btn-final:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    .btn-hint {
+      background: rgba(255, 255, 255, 0.1);
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff;
+      box-shadow: 0 8px 22px rgba(139, 92, 246, 0.35);
+    }
+
+    .btn-final {
+      background: linear-gradient(135deg, #4ade80, var(--success));
+      color: #052e16;
       display: none;
-      border: 1px solid #374151;
+      margin-top: 14px;
     }
-    .hint-text { color: #fbbf24; margin-top: 10px; font-size: 14px; min-height: 20px; }
-    .msg { margin-top: 10px; font-size: 14px; }
-    #quizSection { display: none; }
+
+    .status {
+      font-size: 14px;
+      color: #e2e8f0;
+      font-weight: 500;
+    }
+
+    .hint-box {
+      margin-top: 10px;
+      font-size: 14px;
+      color: #fcd34d;
+      min-height: 20px;
+    }
+
+    #quizSection {
+      display: none;
+    }
+
+    input {
+      width: 100%;
+      padding: 13px 15px;
+      border-radius: 12px;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      background: rgba(15, 23, 42, 0.75);
+      color: #fff;
+      font-size: 15px;
+      margin: 12px 0 14px;
+      outline: none;
+    }
+
+    input:focus {
+      border-color: #a855f7;
+    }
   </style>
 </head>
 <body>
-  <div class="box" id="coordSection">
-    <h2>Головоломка: місце, де я запропонував зустрічатися</h2>
-    <p>Розшифруй підказку (шифр Цезаря, зсув +3 для українського алфавіту) або введи координати у форматі <code>широта, довгота</code>.</p>
+  <div class="container">
+    <!-- ЕТАП З КАРТОЮ -->
+    <div class="box" id="mapSection">
+      <div class="badge">Крок 2 · Особливе місце</div>
+      <h2>Знайди цю точку на карті</h2>
+      <div class="riddle">
+        Йде головна дорога, від неї — знайомий поворотик до твого дому, а навпроти нього гойдається стара шина...<br />
+        <b>Наблизи карту та натисни прямо на те місце, де я запропонував тобі зустрічатися.</b>
+      </div>
 
-    <!-- Приклад зашифрованої підказки: зсув +3 -->
-    <div class="cipher" id="cipherText">Їзжз йхйгц, жюїч ьх жюїхсхювзжйч — ьзщцн пцзпцп х пхзвцпцп</div>
+      <div id="map"></div>
 
-    <input id="coordInput" type="text" placeholder="Наприклад: 50.4501, 30.5234" />
-    <button class="btn-primary" onclick="checkCoords()">Перевірити координати</button>
-    <button class="btn-hint" onclick="showHint()">Підказка</button>
+      <div class="controls">
+        <div class="status" id="mapStatus">Торкнись точки на карті, щоб поставити мітку.</div>
+        <button type="button" class="btn-hint" onclick="useHint()">Підказка</button>
+      </div>
+      <div class="hint-box" id="hintBox"></div>
+    </div>
 
-    <div class="hint-text" id="hintBox"></div>
-    <div class="msg" id="coordMsg"></div>
-    <div id="map"></div>
-  </div>
-
-  <div class="box" id="quizSection">
-    <h2>Останній квіз про нас</h2>
-    <p id="qText">Питання про нас: яке наше улюблене спільне місце або фраза? (Впиши свою відповідь)</p>
-    <input id="quizInput" type="text" placeholder="Введи відповідь..." />
-    <button class="btn-primary" onclick="checkQuiz()">Відповісти</button>
-    <div class="msg" id="quizMsg"></div>
-    <a id="toFinalBtn" class="btn-final" href="final.html">Перейти на фінальний сайт →</a>
+    <!-- ФІНАЛЬНИЙ КВІЗ -->
+    <div class="box" id="quizSection">
+      <div class="badge">Крок 3 · Останнє питання</div>
+      <h2>Маленький тест про нас</h2>
+      <p style="color: var(--muted); margin: 6px 0 0;">
+        Впиши кодове слово або відповідь, щоб відкрити фінал:
+      </p>
+      <input id="quizInput" type="text" placeholder="Твоя відповідь..." />
+      <button type="button" class="btn-primary" onclick="checkQuiz()">Перевірити</button>
+      <div class="status" id="quizMsg" style="margin-top: 12px;"></div>
+      <a id="toFinalBtn" class="btn-final" href="final.html">Відкрити фінал →</a>
+    </div>
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
-    // Заміни ці координати на реальні координати вашого місця (допуск ~0.01 градуса)
-    const TARGET_LAT = 50.4501;
-    const TARGET_LNG = 30.5234;
+    // =========================================================
+    // 1. ВСТАВ СЮДИ ТОЧНІ КООРДИНАТИ ПОВОРОТУ З ШИНОЮ З GOOGLE MAPS:
+    const TARGET_LAT = 50.6199;
+    const TARGET_LNG = 26.2516;
 
-    // Правильна відповідь на фінальний квіз (в нижньому регістрі)
+    // Радіус зарахування кліку в метрах (50–70 м ідеально для повороту)
+    const ALLOWED_RADIUS_METERS = 60;
+
+    // 2. ВСТАВ СЮДИ ВІДПОВІДЬ НА ОСТАННІЙ КВІЗ (маленькими літерами):
     const QUIZ_ANSWER = "назавжди";
+    // =========================================================
 
+    let solved = false;
+    let userMarker = null;
     let hintStep = 0;
-    const hints = [
-      "Підказка 1: кожна літера в шифрі зсунута на 3 позиції вперед по українському алфавіту.",
-      "Підказка 2: згадай те саме місце, де я покликав тебе зустрічатися, і подивись його координати на карті.",
-      `Підказка 3: орієнтир поруч із точкою — приблизно ${TARGET_LAT.toFixed(2)}, ${TARGET_LNG.toFixed(2)}.`
-    ];
 
-    function showHint() {
-      const box = document.getElementById("hintBox");
-      if (hintStep < hints.length) {
-        box.textContent = hints[hintStep];
+    // Стартуємо карту трохи віддалено від цілі, щоб вона сама знайшла потрібне село/вулицю
+    const map = L.map("map").setView([TARGET_LAT + 0.018, TARGET_LNG - 0.022], 13);
+
+    L.tileLayer(
+      "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+      { attribution: "Tiles © Esri" }
+    ).addTo(map);
+
+    // Додаємо шар підписів вулиць/населених пунктів поверх супутника, щоб легше орієнтуватися
+    L.tileLayer(
+      "https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}"
+    ).addTo(map);
+
+    map.on("click", (e) => {
+      if (solved) return;
+
+      const clickedLatLng = e.latlng;
+      const targetLatLng = L.latLng(TARGET_LAT, TARGET_LNG);
+      const distance = Math.round(clickedLatLng.distanceTo(targetLatLng));
+
+      if (userMarker) {
+        map.removeLayer(userMarker);
+      }
+      userMarker = L.marker(clickedLatLng).addTo(map);
+
+      const statusEl = document.getElementById("mapStatus");
+
+      if (distance <= ALLOWED_RADIUS_METERS) {
+        solved = true;
+        statusEl.innerHTML = `<span style="color:#4ade80;font-weight:700;">Влучила! Точно в ціль ❤️</span>`;
+
+        // Малюємо зелений круг цілі та плавно наближаємо камеру
+        L.circle(targetLatLng, {
+          radius: ALLOWED_RADIUS_METERS,
+          color: "#22c55e",
+          fillColor: "#22c55e",
+          fillOpacity: 0.25
+        }).addTo(map);
+
+        map.flyTo(targetLatLng, 18, { duration: 2.2 });
+
+        setTimeout(() => {
+          const mapSection = document.getElementById("mapSection");
+          mapSection.style.opacity = "0";
+          mapSection.style.transform = "translateY(-8px)";
+          setTimeout(() => {
+            mapSection.style.display = "none";
+            document.getElementById("quizSection").style.display = "block";
+          }, 500);
+        }, 3800);
+      } else if (distance <= 250) {
+        statusEl.textContent = `Дуже близько! До потрібної точки лишилось десь ${distance} м. Спробуй ткнути точніше.`;
+      } else {
+        statusEl.textContent = `Трохи не туди (помилка приблизно ${distance} м). Пошукай поворот біля твого дому.`;
+      }
+    });
+
+    function useHint() {
+      const hintBox = document.getElementById("hintBox");
+      if (hintStep === 0) {
+        hintBox.textContent = "Підказка 1: знайди на супутнику свою вулицю, вийди на головну дорогу й подивись на поворот.";
         hintStep++;
       } else {
-        box.textContent = hints[hints.length - 1];
+        hintBox.textContent = "Підказка 2: наблизив карту ближче до потрібного району — тепер ткни прямо у поворот!";
+        map.flyTo([TARGET_LAT + 0.002, TARGET_LNG - 0.002], 16, { duration: 1.8 });
       }
-    }
-
-    function checkCoords() {
-      const raw = document.getElementById("coordInput").value.trim();
-      const parts = raw.split(/[,;\s]+/).map(Number).filter(n => !Number.isNaN(n));
-      const msg = document.getElementById("coordMsg");
-
-      if (parts.length < 2) {
-        msg.textContent = "Введи два числа через кому, наприклад: 50.4501, 30.5234";
-        return;
-      }
-
-      const [lat, lng] = parts;
-      const closeEnough = Math.abs(lat - TARGET_LAT) < 0.015 && Math.abs(lng - TARGET_LNG) < 0.015;
-
-      if (!closeEnough) {
-        msg.textContent = "Координати не зовсім ті. Спробуй ще або натисни «Підказка».";
-        return;
-      }
-
-      msg.textContent = "Є! Наближаємо супутникову карту до цього місця...";
-      const mapEl = document.getElementById("map");
-      mapEl.style.display = "block";
-
-      const map = L.map("map").setView([lat + 0.08, lng + 0.08], 10);
-      L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
-        attribution: "Tiles © Esri"
-      }).addTo(map);
-
-      setTimeout(() => {
-        map.flyTo([TARGET_LAT, TARGET_LNG], 17, { duration: 3 });
-      }, 300);
-
-      // Через 5 секунд плавно ховаємо цей блок і показуємо квіз
-      setTimeout(() => {
-        const coordSection = document.getElementById("coordSection");
-        coordSection.style.opacity = "0";
-        setTimeout(() => {
-          coordSection.style.display = "none";
-          document.getElementById("quizSection").style.display = "block";
-        }, 500);
-      }, 5000);
     }
 
     function checkQuiz() {
@@ -168,10 +296,10 @@
       const btn = document.getElementById("toFinalBtn");
 
       if (val && (val === QUIZ_ANSWER || val.includes(QUIZ_ANSWER))) {
-        msg.textContent = "Правильно! Фінальний перехід розблоковано.";
+        msg.innerHTML = `<span style="color:#4ade80;font-weight:700;">Правильно! Останній крок відкрито.</span>`;
         btn.style.display = "inline-block";
       } else {
-        msg.textContent = "Спробуй ще раз — підказка: слово з 8 літер.";
+        msg.textContent = "Не зовсім те слово — спробуй ще раз.";
       }
     }
   </script>
