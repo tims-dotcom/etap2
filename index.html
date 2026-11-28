@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Етап 2 — Точка на карті та квіз</title>
+  <title>Етап 2 — Точка на карті та фінал</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
     :root {
@@ -100,19 +100,17 @@
       flex-wrap: wrap;
     }
 
-    button, .btn-final {
+    button {
       cursor: pointer;
       border: none;
       border-radius: 12px;
       padding: 12px 18px;
       font-size: 14px;
       font-weight: 700;
-      text-decoration: none;
-      display: inline-block;
       transition: transform 0.15s ease, filter 0.15s ease;
     }
 
-    button:hover, .btn-final:hover {
+    button:hover {
       filter: brightness(1.08);
       transform: translateY(-1px);
     }
@@ -127,13 +125,6 @@
       background: linear-gradient(135deg, var(--accent), var(--accent-2));
       color: #fff;
       box-shadow: 0 8px 22px rgba(139, 92, 246, 0.35);
-    }
-
-    .btn-final {
-      background: linear-gradient(135deg, #4ade80, var(--success));
-      color: #052e16;
-      display: none;
-      margin-top: 14px;
     }
 
     .status {
@@ -168,6 +159,67 @@
     input:focus {
       border-color: #a855f7;
     }
+
+    /* ФІНАЛЬНИЙ ПОВНОЕКРАННИЙ ОВЕРЛЕЙ */
+    #finalOverlay {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at center, #111827 0%, #030712 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      z-index: 9999;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 1.4s ease;
+    }
+
+    #finalOverlay.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    #phraseText {
+      max-width: 680px;
+      font-size: clamp(24px, 5vw, 42px);
+      font-weight: 700;
+      line-height: 1.35;
+      color: #f8fafc;
+      opacity: 0;
+      transform: translateY(14px) scale(0.98);
+      transition: opacity 1.2s ease, transform 1.2s ease;
+    }
+
+    #phraseText.visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    #phraseText.final-love {
+      font-size: clamp(30px, 6.2vw, 54px);
+      background: linear-gradient(90deg, #f9a8d4, #e879f9, #c084fc);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 0 36px rgba(236, 72, 153, 0.35);
+    }
+
+    #replayBtn {
+      margin-top: 32px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #cbd5e1;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 1s ease;
+    }
+
+    #replayBtn.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
   </style>
 </head>
 <body>
@@ -200,8 +252,13 @@
       <input id="quizInput" type="text" placeholder="Твоя відповідь..." />
       <button type="button" class="btn-primary" onclick="checkQuiz()">Перевірити</button>
       <div class="status" id="quizMsg" style="margin-top: 12px;"></div>
-      <a id="toFinalBtn" class="btn-final" href="final.html">Відкрити фінал →</a>
     </div>
+  </div>
+
+  <!-- ФІНАЛЬНИЙ ПОВНОЕКРАННИЙ СЦЕНАРІЙ -->
+  <div id="finalOverlay">
+    <div id="phraseText"></div>
+    <button type="button" id="replayBtn" onclick="startFinalSequence()">Переглянути ще раз</button>
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -210,11 +267,19 @@
     const TARGET_LAT = 50.387701;
     const TARGET_LNG = 26.545640;
 
-    // Радіус зарахування кліку в метрах
+    // Радіус зарахування кліку в метрах:
     const ALLOWED_RADIUS_METERS = 60;
 
-    // Відповідь на фінальний квіз (маленькими літерами)
+    // Кодове слово для останнього кроку (маленькими літерами):
     const QUIZ_ANSWER = "назавжди";
+
+    // Фрази фінального екрану по черзі:
+    const FINAL_PHRASES = [
+      "Ти пройшла цей непростий шлях",
+      "Кожна розгадана таємниця була кроком до нас",
+      "Ти знову довела, яка ти особлива",
+      "Я безмежно тебе кохаю ❤️"
+    ];
 
     let solved = false;
     let userMarker = null;
@@ -288,13 +353,53 @@
     function checkQuiz() {
       const val = document.getElementById("quizInput").value.trim().toLowerCase();
       const msg = document.getElementById("quizMsg");
-      const btn = document.getElementById("toFinalBtn");
 
       if (val && (val === QUIZ_ANSWER || val.includes(QUIZ_ANSWER))) {
-        msg.innerHTML = `<span style="color:#4ade80;font-weight:700;">Правильно! Останній крок відкрито.</span>`;
-        btn.style.display = "inline-block";
+        msg.innerHTML = `<span style="color:#4ade80;font-weight:700;">Правильно...</span>`;
+        setTimeout(() => {
+          document.getElementById("finalOverlay").classList.add("active");
+          setTimeout(startFinalSequence, 1300);
+        }, 500);
       } else {
         msg.textContent = "Не зовсім те слово — спробуй ще раз.";
+      }
+    }
+
+    function sleep(ms) {
+      return new Promise(resolve => setTimeout(resolve, ms));
+    }
+
+    async function startFinalSequence() {
+      const phraseEl = document.getElementById("phraseText");
+      const replayBtn = document.getElementById("replayBtn");
+
+      replayBtn.classList.remove("visible");
+      phraseEl.classList.remove("visible", "final-love");
+
+      for (let i = 0; i < FINAL_PHRASES.length; i++) {
+        const isLast = i === FINAL_PHRASES.length - 1;
+        phraseEl.textContent = FINAL_PHRASES[i];
+
+        if (isLast) {
+          phraseEl.classList.add("final-love");
+        } else {
+          phraseEl.classList.remove("final-love");
+        }
+
+        // Плавна поява фрази
+        await sleep(100);
+        phraseEl.classList.add("visible");
+
+        if (!isLast) {
+          // Тримаємо на екрані та плавно затемнюємо перед наступною
+          await sleep(3000);
+          phraseEl.classList.remove("visible");
+          await sleep(1300);
+        } else {
+          // Фінальна фраза лишається на екрані, через 2 сек з'являється кнопка повтору
+          await sleep(2000);
+          replayBtn.classList.add("visible");
+        }
       }
     }
   </script>
