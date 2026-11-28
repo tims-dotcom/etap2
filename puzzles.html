@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Етап 2 — Координати та квіз</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      background: #090d16;
+      color: #f8fafc;
+      min-height: 100vh;
+      padding: 24px;
+    }
+    .box {
+      max-width: 760px;
+      margin: 0 auto;
+      background: #111827;
+      border: 1px solid #1f2937;
+      border-radius: 16px;
+      padding: 24px;
+      transition: opacity 0.5s ease;
+    }
+    .cipher {
+      background: #030712;
+      border: 1px dashed #374151;
+      padding: 14px;
+      border-radius: 10px;
+      font-family: monospace;
+      font-size: 15px;
+      margin: 14px 0;
+      word-break: break-word;
+    }
+    input {
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid #374151;
+      background: #030712;
+      color: #fff;
+      font-size: 15px;
+      margin-bottom: 12px;
+    }
+    button, .btn-link {
+      cursor: pointer;
+      border: none;
+      border-radius: 10px;
+      padding: 11px 16px;
+      font-weight: 600;
+      text-decoration: none;
+      display: inline-block;
+    }
+    .btn-primary { background: #6366f1; color: #fff; }
+    .btn-hint { background: #1f2937; color: #e5e7eb; margin-left: 8px; }
+    .btn-final { background: #22c55e; color: #052e16; display: none; margin-top: 14px; }
+    #map {
+      height: 360px;
+      width: 100%;
+      border-radius: 12px;
+      margin-top: 16px;
+      display: none;
+      border: 1px solid #374151;
+    }
+    .hint-text { color: #fbbf24; margin-top: 10px; font-size: 14px; min-height: 20px; }
+    .msg { margin-top: 10px; font-size: 14px; }
+    #quizSection { display: none; }
+  </style>
+</head>
+<body>
+  <div class="box" id="coordSection">
+    <h2>Головоломка: місце, де я запропонував зустрічатися</h2>
+    <p>Розшифруй підказку (шифр Цезаря, зсув +3 для українського алфавіту) або введи координати у форматі <code>широта, довгота</code>.</p>
+
+    <!-- Приклад зашифрованої підказки: зсув +3 -->
+    <div class="cipher" id="cipherText">Їзжз йхйгц, жюїч ьх жюїхсхювзжйч — ьзщцн пцзпцп х пхзвцпцп</div>
+
+    <input id="coordInput" type="text" placeholder="Наприклад: 50.4501, 30.5234" />
+    <button class="btn-primary" onclick="checkCoords()">Перевірити координати</button>
+    <button class="btn-hint" onclick="showHint()">Підказка</button>
+
+    <div class="hint-text" id="hintBox"></div>
+    <div class="msg" id="coordMsg"></div>
+    <div id="map"></div>
+  </div>
+
+  <div class="box" id="quizSection">
+    <h2>Останній квіз про нас</h2>
+    <p id="qText">Питання про нас: яке наше улюблене спільне місце або фраза? (Впиши свою відповідь)</p>
+    <input id="quizInput" type="text" placeholder="Введи відповідь..." />
+    <button class="btn-primary" onclick="checkQuiz()">Відповісти</button>
+    <div class="msg" id="quizMsg"></div>
+    <a id="toFinalBtn" class="btn-final" href="final.html">Перейти на фінальний сайт →</a>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    // Заміни ці координати на реальні координати вашого місця (допуск ~0.01 градуса)
+    const TARGET_LAT = 50.4501;
+    const TARGET_LNG = 30.5234;
+
+    // Правильна відповідь на фінальний квіз (в нижньому регістрі)
+    const QUIZ_ANSWER = "назавжди";
+
+    let hintStep = 0;
+    const hints = [
+      "Підказка 1: кожна літера в шифрі зсунута на 3 позиції вперед по українському алфавіту.",
+      "Підказка 2: згадай те саме місце, де я покликав тебе зустрічатися, і подивись його координати на карті.",
+      `Підказка 3: орієнтир поруч із точкою — приблизно ${TARGET_LAT.toFixed(2)}, ${TARGET_LNG.toFixed(2)}.`
+    ];
+
+    function showHint() {
+      const box = document.getElementById("hintBox");
+      if (hintStep < hints.length) {
+        box.textContent = hints[hintStep];
+        hintStep++;
+      } else {
+        box.textContent = hints[hints.length - 1];
+      }
+    }
+
+    function checkCoords() {
+      const raw = document.getElementById("coordInput").value.trim();
+      const parts = raw.split(/[,;\s]+/).map(Number).filter(n => !Number.isNaN(n));
+      const msg = document.getElementById("coordMsg");
+
+      if (parts.length < 2) {
+        msg.textContent = "Введи два числа через кому, наприклад: 50.4501, 30.5234";
+        return;
+      }
+
+      const [lat, lng] = parts;
+      const closeEnough = Math.abs(lat - TARGET_LAT) < 0.015 && Math.abs(lng - TARGET_LNG) < 0.015;
+
+      if (!closeEnough) {
+        msg.textContent = "Координати не зовсім ті. Спробуй ще або натисни «Підказка».";
+        return;
+      }
+
+      msg.textContent = "Є! Наближаємо супутникову карту до цього місця...";
+      const mapEl = document.getElementById("map");
+      mapEl.style.display = "block";
+
+      const map = L.map("map").setView([lat + 0.08, lng + 0.08], 10);
+      L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+        attribution: "Tiles © Esri"
+      }).addTo(map);
+
+      setTimeout(() => {
+        map.flyTo([TARGET_LAT, TARGET_LNG], 17, { duration: 3 });
+      }, 300);
+
+      // Через 5 секунд плавно ховаємо цей блок і показуємо квіз
+      setTimeout(() => {
+        const coordSection = document.getElementById("coordSection");
+        coordSection.style.opacity = "0";
+        setTimeout(() => {
+          coordSection.style.display = "none";
+          document.getElementById("quizSection").style.display = "block";
+        }, 500);
+      }, 5000);
+    }
+
+    function checkQuiz() {
+      const val = document.getElementById("quizInput").value.trim().toLowerCase();
+      const msg = document.getElementById("quizMsg");
+      const btn = document.getElementById("toFinalBtn");
+
+      if (val && (val === QUIZ_ANSWER || val.includes(QUIZ_ANSWER))) {
+        msg.textContent = "Правильно! Фінальний перехід розблоковано.";
+        btn.style.display = "inline-block";
+      } else {
+        msg.textContent = "Спробуй ще раз — підказка: слово з 8 літер.";
+      }
+    }
+  </script>
+</body>
+</html>
